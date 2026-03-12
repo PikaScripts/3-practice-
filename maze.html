@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Мини-игры (Практическая №3)</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#0f172a;
+color:white;
+text-align:center;
+margin:0;
+}
+
+h1{
+margin-top:20px;
+}
+
+.game{
+background:#1e293b;
+padding:20px;
+margin:30px auto;
+border-radius:10px;
+max-width:600px;
+}
+
+button{
+padding:10px 20px;
+margin:10px;
+background:#3b82f6;
+border:none;
+color:white;
+cursor:pointer;
+}
+
+button:hover{
+background:#2563eb;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(3,100px);
+gap:5px;
+justify-content:center;
+}
+
+.cell{
+width:100px;
+height:100px;
+background:#334155;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:40px;
+cursor:pointer;
+}
+
+#reactionBtn{
+position:absolute;
+display:none;
+}
+
+#maze{
+display:grid;
+grid-template-columns:repeat(10,40px);
+gap:2px;
+justify-content:center;
+margin-top:20px;
+}
+
+.cellMaze{
+width:40px;
+height:40px;
+}
+
+.wall{background:#1e293b}
+.path{background:#64748b}
+.player{background:#22c55e}
+.exit{background:#ef4444}
+
+</style>
+</head>
+
+<body>
+
+<h1>Мини-игры</h1>
+
+<!-- РЕАКЦИЯ -->
+
+<div class="game">
+
+<h2>⚡ Игра на скорость реакции</h2>
+
+<p>Клики: <span id="hits">0</span></p>
+<p>Среднее время: <span id="avg">0</span> ms</p>
+<p>Время: <span id="time">30</span></p>
+
+<button onclick="startReaction()">Начать</button>
+<button onclick="resetReaction()">Сброс</button>
+
+</div>
+
+<button id="reactionBtn">ЖМИ!</button>
+
+<!-- КРЕСТИКИ НОЛИКИ -->
+
+<div class="game">
+
+<h2>❌⭕ Крестики-нолики</h2>
+
+<div class="grid" id="board"></div>
+
+<p id="status">Ход: X</p>
+
+<p>X побед: <span id="xWins">0</span></p>
+<p>O побед: <span id="oWins">0</span></p>
+
+<button onclick="restartTic()">Перезапуск</button>
+
+</div>
+
+<!-- ЛАБИРИНТ -->
+
+<div class="game">
+
+<h2>🧩 Лабиринт</h2>
+
+<p>Время: <span id="mazeTime">0</span> сек</p>
+
+<div id="maze"></div>
+
+<button onclick="restartMaze()">Перезапуск</button>
+
+</div>
+
+<script>
+
+//////////////////////
+// РЕАКЦИЯ
+//////////////////////
+
+let hits=0
+let reactions=[]
+let time=30
+let timer
+let appear
+let startClick
+
+const btn=document.getElementById("reactionBtn")
+
+function startReaction(){
+
+timer=setInterval(()=>{
+
+time--
+document.getElementById("time").textContent=time
+
+if(time<=0){
+
+clearInterval(timer)
+clearTimeout(appear)
+
+btn.style.display="none"
+
+let avg=0
+if(reactions.length>0){
+avg=Math.round(reactions.reduce((a,b)=>a+b)/reactions.length)
+}
+
+document.getElementById("avg").textContent=avg
+
+alert("Игра окончена")
+
+}
+
+},1000)
+
+spawn()
+
+}
+
+function spawn(){
+
+let delay=Math.random()*4000+1000
+
+appear=setTimeout(()=>{
+
+btn.style.display="block"
+
+btn.style.left=Math.random()*(window.innerWidth-100)+"px"
+btn.style.top=Math.random()*(window.innerHeight-100)+"px"
+
+startClick=Date.now()
+
+},delay)
+
+}
+
+btn.onclick=function(){
+
+let reaction=Date.now()-startClick
+
+reactions.push(reaction)
+
+hits++
+
+document.getElementById("hits").textContent=hits
+
+btn.style.display="none"
+
+spawn()
+
+}
+
+function resetReaction(){
+
+hits=0
+reactions=[]
+time=30
+
+document.getElementById("hits").textContent=0
+document.getElementById("avg").textContent=0
+document.getElementById("time").textContent=30
+
+clearInterval(timer)
+clearTimeout(appear)
+
+btn.style.display="none"
+
+}
+
+//////////////////////
+// КРЕСТИКИ НОЛИКИ
+//////////////////////
+
+let board=["","","","","","","","",""]
+let player="X"
+
+let xWins=0
+let oWins=0
+
+const boardEl=document.getElementById("board")
+
+function drawBoard(){
+
+boardEl.innerHTML=""
+
+board.forEach((cell,i)=>{
+
+let div=document.createElement("div")
+
+div.className="cell"
+div.textContent=cell
+
+div.onclick=()=>move(i)
+
+boardEl.appendChild(div)
+
+})
+
+}
+
+function move(i){
+
+if(board[i]!="")return
+
+board[i]=player
+
+if(checkWin()){
+
+document.getElementById("status").textContent="Победил "+player
+
+if(player=="X"){
+xWins++
+document.getElementById("xWins").textContent=xWins
+}else{
+oWins++
+document.getElementById("oWins").textContent=oWins
+}
+
+drawBoard()
+return
+
+}
+
+if(!board.includes("")){
+
+document.getElementById("status").textContent="Ничья"
+drawBoard()
+return
+
+}
+
+player=player=="X"?"O":"X"
+
+document.getElementById("status").textContent="Ход: "+player
+
+drawBoard()
+
+}
+
+function checkWin(){
+
+const wins=[
+[0,1,2],[3,4,5],[6,7,8],
+[0,3,6],[1,4,7],[2,5,8],
+[0,4,8],[2,4,6]
+]
+
+return wins.some(c=>c.every(i=>board[i]==player))
+
+}
+
+function restartTic(){
+
+board=["","","","","","","","",""]
+player="X"
+
+document.getElementById("status").textContent="Ход: X"
+
+drawBoard()
+
+}
+
+drawBoard()
+
+//////////////////////
+// ЛАБИРИНТ
+//////////////////////
+
+const mazeMap=[
+
+[1,1,1,1,1,1,1,1,1,1],
+[1,0,0,0,0,0,1,0,0,1],
+[1,0,1,1,1,0,1,0,1,1],
+[1,0,1,0,0,0,0,0,0,1],
+[1,0,1,0,1,1,1,1,0,1],
+[1,0,0,0,0,0,0,1,0,1],
+[1,1,1,1,1,1,0,1,0,1],
+[1,0,0,0,0,1,0,0,0,1],
+[1,0,1,1,0,0,0,1,2,1],
+[1,1,1,1,1,1,1,1,1,1]
+
+]
+
+let playerPos={x:1,y:1}
+
+const maze=document.getElementById("maze")
+
+let seconds=0
+let mazeTimer
+
+function drawMaze(){
+
+maze.innerHTML=""
+
+for(let y=0;y<mazeMap.length;y++){
+
+for(let x=0;x<mazeMap[y].length;x++){
+
+let div=document.createElement("div")
+
+div.classList.add("cellMaze")
+
+if(mazeMap[y][x]==1) div.classList.add("wall")
+if(mazeMap[y][x]==0) div.classList.add("path")
+if(mazeMap[y][x]==2) div.classList.add("exit")
+
+if(playerPos.x==x && playerPos.y==y){
+div.className="cellMaze player"
+}
+
+maze.appendChild(div)
+
+}
+
+}
+
+}
+
+document.addEventListener("keydown",function(e){
+
+let dx=0
+let dy=0
+
+if(e.key==="ArrowUp")dy=-1
+if(e.key==="ArrowDown")dy=1
+if(e.key==="ArrowLeft")dx=-1
+if(e.key==="ArrowRight")dx=1
+
+let nx=playerPos.x+dx
+let ny=playerPos.y+dy
+
+if(mazeMap[ny][nx]!==1){
+
+playerPos.x=nx
+playerPos.y=ny
+
+if(mazeMap[ny][nx]===2){
+
+clearInterval(mazeTimer)
+
+setTimeout(()=>{
+alert("Вы прошли лабиринт за "+seconds+" секунд!")
+},100)
+
+}
+
+drawMaze()
+
+}
+
+})
+
+function restartMaze(){
+
+playerPos={x:1,y:1}
+
+seconds=0
+
+document.getElementById("mazeTime").textContent=0
+
+clearInterval(mazeTimer)
+
+startMazeTimer()
+
+drawMaze()
+
+}
+
+function startMazeTimer(){
+
+mazeTimer=setInterval(()=>{
+
+seconds++
+
+document.getElementById("mazeTime").textContent=seconds
+
+},1000)
+
+}
+
+drawMaze()
+startMazeTimer()
+
+</script>
+
+</body>
+</html>
